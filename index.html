@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Запомни последовательность</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f3f5fa; color: #17213a; margin: 0; padding: 2rem 1rem; }
+    main { max-width: 42rem; margin: auto; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin: 1.5rem 0; }
+    button { font: inherit; cursor: pointer; }
+    .card { min-height: 6rem; padding: 1rem; color: #17213a; border: 3px solid transparent; border-radius: .5rem; }
+    .card:disabled { opacity: 1; cursor: default; }
+    .card.active { border-color: #111; outline: 4px solid #fff; outline-offset: -9px; }
+    .card:focus-visible, #start:focus-visible { outline: 3px solid #17213a; outline-offset: 3px; }
+    .moon { background: #d7d4ee; } .forest { background: #b6dfba; } .sea { background: #b3def0; } .sun { background: #f5df99; }
+    #start { padding: .7rem 1rem; }
+    #status { min-height: 3em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Запомни последовательность</h1>
+    <p>Нажмите «Начать раунд» и запомните карточки, которые появятся по очереди. Затем повторите порядок кнопками или клавишами 1–4.</p>
+    <div class="cards" aria-label="Карточки игры">
+      <button class="card moon" type="button" disabled>1 — Луна</button>
+      <button class="card forest" type="button" disabled>2 — Лес</button>
+      <button class="card sea" type="button" disabled>3 — Море</button>
+      <button class="card sun" type="button" disabled>4 — Солнце</button>
+    </div>
+    <button id="start" type="button">Начать раунд</button>
+    <p id="status" role="status" aria-live="polite">Начните раунд, чтобы увидеть последовательность.</p>
+  </main>
+  <script>
+    const cards = [...document.querySelectorAll('.card')];
+    const start = document.querySelector('#start');
+    const status = document.querySelector('#status');
+    const sequence = [0, 2, 1, 3];
+    let phase = 'ready';
+    let position = 0;
+
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    async function startRound() {
+      if (phase === 'showing') return;
+      phase = 'showing';
+      position = 0;
+      start.disabled = true;
+      cards.forEach(card => { card.disabled = true; });
+      for (const index of sequence) {
+        cards[index].classList.add('active');
+        status.textContent = `Запоминайте: ${cards[index].textContent}`;
+        await wait(1000);
+        cards[index].classList.remove('active');
+        status.textContent = 'Запоминайте…';
+        await wait(350);
+      }
+      phase = 'answering';
+      cards.forEach(card => { card.disabled = false; });
+      start.disabled = false;
+      start.textContent = 'Начать заново';
+      status.textContent = 'Повторите последовательность клавишами 1–4 или кнопками.';
+    }
+
+    function answer(index) {
+      if (phase !== 'answering') return;
+      if (index !== sequence[position]) {
+        phase = 'finished';
+        status.textContent = 'Ошибка. Попробуйте ещё раз.';
+      } else if (++position === sequence.length) {
+        phase = 'finished';
+        status.textContent = 'Верно! Вы запомнили последовательность.';
+      } else {
+        status.textContent = `Правильно: ${position} из ${sequence.length}. Продолжайте.`;
+      }
+      if (phase === 'finished') cards.forEach(card => { card.disabled = true; });
+    }
+
+    start.addEventListener('click', startRound);
+    cards.forEach((card, index) => card.addEventListener('click', () => answer(index)));
+    document.addEventListener('keydown', event => {
+      if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && /^[1-4]$/.test(event.key)) answer(Number(event.key) - 1);
+    });
+  </script>
+</body>
+</html>
