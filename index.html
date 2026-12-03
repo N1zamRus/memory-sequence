@@ -21,7 +21,7 @@
 <body>
   <main>
     <h1>Запомни последовательность</h1>
-    <p>Нажмите «Начать раунд» и запомните карточки, которые появятся по очереди. Затем повторите порядок кнопками или клавишами 1–4.</p>
+    <p>Нажмите «Начать раунд» и запомните карточки, которые появятся по очереди. Затем повторите порядок кнопками или клавишами 1–4. После правильного ответа начнётся следующий уровень.</p>
     <div class="cards" aria-label="Карточки игры">
       <button class="card moon" type="button" disabled>1 — Луна</button>
       <button class="card forest" type="button" disabled>2 — Лес</button>
@@ -35,7 +35,8 @@
     const cards = [...document.querySelectorAll('.card')];
     const start = document.querySelector('#start');
     const status = document.querySelector('#status');
-    const sequence = [0, 2, 1, 3];
+    let sequence = [0, 2, 1, 3];
+    let level = 1;
     let phase = 'ready';
     let position = 0;
 
@@ -49,7 +50,7 @@
       cards.forEach(card => { card.disabled = true; });
       for (const index of sequence) {
         cards[index].classList.add('active');
-        status.textContent = `Запоминайте: ${cards[index].textContent}`;
+        status.textContent = `Уровень ${level}. Запоминайте: ${cards[index].textContent}`;
         await wait(1000);
         cards[index].classList.remove('active');
         status.textContent = 'Запоминайте…';
@@ -59,7 +60,7 @@
       cards.forEach(card => { card.disabled = false; });
       start.disabled = false;
       start.textContent = 'Начать заново';
-      status.textContent = 'Повторите последовательность клавишами 1–4 или кнопками.';
+      status.textContent = `Уровень ${level}. Повторите последовательность клавишами 1–4 или кнопками.`;
     }
 
     function answer(index) {
@@ -68,15 +69,20 @@
         phase = 'finished';
         status.textContent = 'Ошибка. Попробуйте ещё раз.';
       } else if (++position === sequence.length) {
-        phase = 'finished';
-        status.textContent = 'Верно! Вы запомнили последовательность.';
+        level++;
+        sequence.push(Math.floor(Math.random() * cards.length));
+        startRound();
       } else {
         status.textContent = `Правильно: ${position} из ${sequence.length}. Продолжайте.`;
       }
       if (phase === 'finished') cards.forEach(card => { card.disabled = true; });
     }
 
-    start.addEventListener('click', startRound);
+    start.addEventListener('click', () => {
+      sequence = [0, 2, 1, 3];
+      level = 1;
+      return startRound();
+    });
     cards.forEach((card, index) => card.addEventListener('click', () => answer(index)));
     document.addEventListener('keydown', event => {
       if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && /^[1-4]$/.test(event.key)) answer(Number(event.key) - 1);
