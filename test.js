@@ -23,11 +23,14 @@ vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], { document, se
   assert.notEqual(status.textContent, 'Ошибка. Попробуйте ещё раз.');
   await showing;
   for (const key of ['1', '3', '2', '4']) listeners.keydown({ key });
-  assert.match(status.textContent, /Верно/);
+  assert.match(status.textContent, /Уровень 2/);
+  assert.equal(cards.every(card => card.disabled), true);
+  await new Promise(resolve => setImmediate(resolve));
+  for (const key of ['1', '3', '2', '4']) listeners.keydown({ key });
+  assert.doesNotMatch(status.textContent, /Уровень 3/);
+  assert.match(status.textContent, /4 из 5/);
   await start.click();
+  assert.match(status.textContent, /Уровень 1/);
   cards[1].click();
   assert.match(status.textContent, /Ошибка/);
-  await start.click();
-  for (const index of [0, 2, 1, 3]) cards[index].click();
-  assert.match(status.textContent, /Верно/);
 })().catch(error => { console.error(error); process.exitCode = 1; });
